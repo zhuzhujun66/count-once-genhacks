@@ -1,0 +1,5 @@
+booth,units,order_id,item
+South booth,12,A001,Tote bag
+South booth,5,A002,Ribbon
+North booth,4,A005,Ribbon
+North booth,-1,A006,Sticker

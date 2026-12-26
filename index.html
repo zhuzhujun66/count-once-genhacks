@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; img-src data:">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Count Once · Order review</title>
+<style>
+/* One workspace, scaled proportionally until there is room for just one column. */
+:root {
+  color-scheme: light;
+  --ink:#0b2521; --body:#112b26; --muted:#465c56;
+  --page:#f8f8f4; --paper:#fff; --desk:#eff3ef;
+  --line:#c6cec7; --soft:#dce1db; --green:#005c42; --mint:#e2f4e5;
+  --amber:#b95100; --focus:#176fbb; --r:8px;
+  --mono:"SFMono-Regular",Menlo,Consolas,monospace;
+  font:clamp(13.75px,1.302083vw,20px)/1.32 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  color:var(--ink);
+  background:var(--page);
+  font-variant-numeric:tabular-nums;
+  text-rendering:optimizeLegibility;
+  -webkit-text-size-adjust:100%;
+}
+* { box-sizing:border-box }
+body,h1,h2,h3,p,dl,dt,dd { margin:0 }
+body:has(dialog[open]) { overflow:hidden }
+button,input { color:inherit; font:inherit; letter-spacing:-.014em; min-width:0 }
+button {
+  display:inline-flex; align-items:center; justify-content:center; gap:.55rem;
+  background:var(--paper); border:1px solid #aab9af; border-radius:var(--r);
+  padding:.42rem .96rem; font-size:1rem; line-height:1.24; font-weight:540;
+  cursor:pointer; min-height:2.2rem; transition:background-color 120ms,border-color 120ms,color 120ms;
+}
+button:hover:enabled { background:#f2f8f3; border-color:var(--green) }
+button:active:enabled { background:#d5ecde }
+button:disabled { cursor:default; color:#78847e; opacity:.7 }
+button.primary { background:var(--green); color:#fff; border-color:var(--green) }
+button.primary:hover:enabled { background:#003e2e }
+button.quiet { background:transparent; border-color:transparent; padding-inline:.5rem }
+button.quiet:hover:enabled { background:#e4efe7; border-color:transparent; color:var(--green) }
+button.icon-btn { padding:0; width:2.2rem }
+:focus-visible, .search:focus-within { outline:3px solid var(--focus); outline-offset:3px }
+[hidden] { display:none !important }
+.sr { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+svg.ico { width:1.3em; height:1.3em; flex:none; vertical-align:middle }
+h1,h2,h3,strong { font-weight:770; letter-spacing:-.03em; line-height:1.16 }
+h1 { font-size:3.19rem; font-weight:820; line-height:1.05; letter-spacing:-.009em; font-stretch:108% }
+h2 { font-size:1.68rem }
+h3 { font-size:1.22rem }
+code { font-family:var(--mono); font-weight:700; font-size:1em; overflow-wrap:anywhere }
+.shell { width:calc(100% - 4.2rem); max-width:1452px; margin:auto }
+header { background:var(--paper); border-bottom:1px solid var(--line) }
+.toolbar,.identity,#mode,nav,.overview,.stats,.privacy,.desk-title,.slip-head,.details,
+.ledger-head,.search,.pager,.modal-head,.inline,.split,.status,.dialog-actions { display:flex; align-items:center }
+.toolbar,.overview,.ledger-head,.modal-head,.split { justify-content:space-between }
+.toolbar { min-height:3.15rem; padding:0 .75rem; gap:.5rem }
+.identity strong { font-size:1.6rem; font-weight:815; letter-spacing:-.016em }
+#mode { margin-left:1.4rem; padding-left:1.4rem; font-size:1.08rem; gap:.65rem; color:var(--muted); border-left:1px solid #82928b; min-height:1.68rem; font-weight:490; letter-spacing:-.018em }
+nav { gap:1.1rem }
+nav button { white-space:nowrap }
+nav #reset { margin-right:.5rem }
+.overview { min-height:8.25rem; padding:.75rem 1.15rem .95rem .78rem; gap:1rem }
+#source-summary { display:flex; align-items:center; gap:.89rem; font-size:1.23rem; margin-top:.12rem; letter-spacing:.002em; color:var(--muted); font-weight:460 }
+#source-summary i { width:.19rem; height:.19rem; background:#7c8b86; border-radius:50% }
+.stats { gap:0; flex-wrap:nowrap }
+.stat { display:flex; flex-direction:column-reverse; position:relative; padding-inline:1.72rem }
+.stat:first-child { padding-left:0 }
+.stat:last-child { padding-right:0; color:var(--amber) }
+.stat + .stat::before { content:""; background:#abb9ae; width:1px; position:absolute; left:0; inset-block:.45rem .28rem }
+.stat dt { font-size:1.025rem; font-weight:525; letter-spacing:.002em; color:var(--muted) }
+.stat dd { font-size:2.89rem; line-height:1; font-weight:810; letter-spacing:-.012em }
+.stat:first-child,.stat:first-child dt,.stat:last-child.zero,.stat:last-child.zero dt { color:var(--green) }
+.stat:last-child dt { color:inherit }
+.stat.large dd { font-size:2rem; line-height:1.44 }
+.stat.huge dd { font-size:1.36rem; line-height:2.1 }
+.workspace {
+  background:var(--desk); border:1px solid #bdc8bf; border-radius:.92rem;
+  display:grid; grid-template-columns:27.9% minmax(0,1fr); overflow:hidden; min-height:23.5rem;
+}
+aside { background:#fff; border-right:1px solid var(--line); display:flex; flex-direction:column; min-width:0 }
+aside h2 { padding:.92rem 1.36rem 1.13rem; font-size:1.68rem; font-weight:790 }
+aside h2 span { font-size:.9em; font-weight:630 }
+#queue { margin:0 .28rem; overflow:auto; max-height:15.1rem; overscroll-behavior:contain }
+.queue-item {
+  width:100%; display:grid; grid-template-columns:4.14rem 1.34rem 1fr 1.12rem;
+  min-height:3rem; border:0; border-radius:2px; gap:.57rem; padding:.66rem .67rem .66rem 1.22rem;
+  text-align:left; line-height:1.23; position:relative;
+}
+.queue-item::after { content:""; position:absolute; height:1px; background:var(--soft); inset:auto .8rem 0 1rem }
+.queue-item[aria-current] { background:var(--mint); box-shadow:inset .31rem 0 0 #006a48 }
+.queue-item[aria-current]::after { display:none }
+.queue-item:focus-visible { outline-offset:-3px }
+.queue-item strong { font-size:1.15rem; font-weight:770; overflow-wrap:anywhere }
+.queue-item span { font-size:.91rem; font-weight:440; letter-spacing:-.031em; color:var(--muted) }
+.queue-item[aria-current] span { color:var(--ink) }
+.queue-item svg:first-of-type { color:#c55a00 }
+.queue-item svg:last-of-type { width:1.1em }
+.privacy { gap:.65rem; color:var(--muted); font-size:.96rem; letter-spacing:-.01em; margin-top:auto; padding:.88rem 1.24rem 1.32rem }
+.empty { padding:.84rem 1.16rem; color:var(--muted); font-size:.97rem }
+.desk { min-width:0; padding:.8rem 1.2rem 1.05rem 1.85rem; display:flex; flex-direction:column }
+.desk-title { gap:1.05rem; margin-bottom:1.3rem; min-height:2.28rem }
+.desk-title code { color:var(--green); font-size:1.58rem; max-width:38%; position:relative; padding-right:1.15rem }
+.desk-title code::after { content:""; width:1px; height:1.44rem; position:absolute; top:calc(50% - .72rem); right:0; background:#9daba2 }
+.desk-title h2 { font-size:1.63rem; flex:1; letter-spacing:-.008em; font-weight:780; overflow-wrap:anywhere }
+.desk-title button { flex:none; gap:.48rem }
+.slips { display:grid; grid-template-columns:minmax(0,1fr) 3.85rem minmax(0,1.07fr); align-items:stretch; margin:0 1.02rem 0 .97rem }
+.or { align-self:center; justify-self:center; font-size:1.18rem; color:var(--muted); font-weight:550; padding-bottom:.85rem }
+.slip {
+  background:#fff; border:1px solid #bdc7bf; border-radius:.55rem;
+  box-shadow:0 .28rem .65rem rgba(19,49,32,.08),0 1px 2px rgba(19,49,32,.03);
+  min-width:0; display:flex; flex-direction:column; position:relative;
+}
+.slip.selected { border-color:#197a5a; box-shadow:0 0 0 1px #197a5a }
+.slip-head { gap:.7rem; position:relative; padding:.62rem 1.05rem .82rem 1.28rem; min-height:3.45rem }
+.slip-head::after { content:""; border-bottom:2px dashed #c7d0c9; position:absolute; inset:auto .55rem 0 }
+.slip-head strong { flex:1; overflow-wrap:anywhere; font-size:1.19rem; letter-spacing:-.025em; font-weight:700 }
+.slip-head .row-no { flex:none; color:var(--muted); font-weight:480; font-size:1rem; white-space:nowrap }
+.slip-head svg { color:#233832; width:1.42rem; height:1.42rem }
+.cut { position:absolute; inset:auto auto -.54rem -1px; width:.65rem; height:1.18rem; background:var(--desk); border:1px solid #bdc7bf; border-left:none; border-radius:0 .7rem .7rem 0; z-index:1 }
+.cut.right { left:auto; right:-1px; transform:rotate(180deg) }
+.details { flex:1; min-height:6.45rem; padding:1.12rem 1.6rem 1.15rem 1.66rem; gap:0; justify-content:space-between }
+.description { flex:1; overflow-wrap:anywhere; padding-right:.65rem }
+.description h3 { font-size:1.61rem; font-weight:790 }
+.description p { color:var(--muted); font-size:1.16rem; font-weight:480; letter-spacing:-.019em; margin-top:.04rem }
+.amount { display:flex; justify-content:flex-end; align-items:baseline; gap:.66rem; width:42%; flex-wrap:wrap; padding-left:.45rem; border-left:1px solid #bdc7bf; font-size:1.22rem; font-weight:520; overflow-wrap:anywhere }
+.amount strong { font-size:3.65rem; line-height:.98; letter-spacing:-.053em; font-weight:820 }
+.amount.wide strong { font-size:2.25rem }
+.amount.long { gap:.18rem; flex-direction:column; align-items:flex-end }
+.amount.long strong { font-size:1.53rem }
+.foot { padding:0 .9rem .83rem; text-align:center; margin-top:auto }
+.choice,.decision { width:100%; border:2px solid var(--green); color:var(--green); font-size:1.21rem; font-weight:740; letter-spacing:-.018em; min-height:2.68rem; line-height:1.24 }
+.choice:hover:enabled { background:var(--green); color:white }
+.projection { font-size:1.01rem; line-height:1.2; margin-top:.48rem; font-weight:460; word-spacing:.04em }
+.projection span { padding-left:.78rem }
+.desk-note { color:#354d47; font-size:1rem; text-align:center; margin-top:1.18rem; margin-right:.65rem; line-height:1.34; letter-spacing:-.013em }
+.decision { display:flex; align-items:center; justify-content:center; gap:.45rem; border:0; color:var(--muted); background:#f0f3f1; border-radius:var(--r) }
+.selected .decision { color:var(--green); background:var(--mint) }
+.detail-btn { border:0; min-height:1.5rem; color:var(--green); padding:0 .24rem; font-size:.96rem; font-weight:550; text-decoration:underline; text-underline-offset:.18em; background:none }
+.block-info,.done { display:flex; flex-direction:column; justify-content:center; gap:.86rem; padding:1.4rem }
+.block-info h3,.done h3 { font-size:1.38rem }
+.block-info p,.done p { color:var(--muted); max-width:45ch; font-size:1.02rem; line-height:1.42 }
+.block-info button,.done button { align-self:flex-start }
+.block-info { grid-column:2 / span 2; margin-left:1.25rem }
+.blocked .amount,.block-info h3 { color:var(--amber) }
+.blocked .decision { color:#994600; background:#fff2e5 }
+.done { align-items:center; text-align:center; padding:1rem; flex:1 }
+.done svg { color:var(--green); width:3rem; height:3rem }
+.done button { align-self:center }
+.slips.many { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.25rem }
+.more,.pager { justify-content:center; gap:.62rem; font-size:.9rem; color:var(--muted); padding-top:1rem }
+.ledger { margin:1.7rem auto 2rem }
+.ledger-head { gap:.7rem; margin-bottom:.86rem; padding:0 .12rem }
+.ledger-head h2 { font-size:1.94rem; letter-spacing:-.01em; font-weight:810 }
+.search { width:18.9rem; min-height:2.38rem; border:1px solid #adbab2; border-radius:var(--r); background:#fff; padding:.32rem .65rem; gap:.72rem; color:var(--muted) }
+.search input { outline:none; background:none; border:none; padding:0; color:var(--body); width:100%; font-size:1.04rem; line-height:1.3 }
+.search input::placeholder { color:#596c66; opacity:1 }
+.table-shell { background:#fff; padding:0 .52rem .3rem; border:1px solid #d2d9d3; border-radius:.6rem; overflow:hidden }
+table { width:100%; table-layout:fixed; border-collapse:collapse; text-align:left; font-size:1.11rem; line-height:1.22; color:#0a211b }
+th,td { overflow-wrap:anywhere; border-bottom:1px solid #c7d0ca; padding:.36rem 1.04rem; height:2.52rem }
+th { font-size:1.01rem; color:#42564f; font-weight:700; letter-spacing:-.008em; height:2.65rem; border-bottom-color:#aab8ae }
+tr:last-child td { border-bottom:none }
+td code { font-size:1.05em; letter-spacing:-.015em }
+#ledger-body th:nth-child(1) { width:11.55% }
+#ledger-body th:nth-child(2) { width:21.25% }
+#ledger-body th:nth-child(3) { width:21% }
+#ledger-body th:nth-child(4) { width:10.5% }
+#ledger-body th:nth-child(5) { width:21.6% }
+#ledger-body tr>:nth-child(4) { text-align:right; padding-right:3rem; white-space:nowrap }
+#ledger-body tr>:nth-child(4).long { padding-right:1.08rem }
+#ledger-body tbody tr { cursor:pointer }
+#ledger-body tbody tr:hover { background:#f3f8f3 }
+.status { gap:.9rem; color:var(--green) }
+.status span { color:var(--ink) }
+.status.held,.status.held span { color:var(--amber) }
+.status svg { width:1.32rem; height:1.32rem }
+.source-link { color:#354c45; padding:.04rem 0; margin:0; background:transparent; border:none; border-radius:.1rem; font-size:1.02rem; min-height:1.45rem; text-align:left; font-weight:460 }
+.source-link:hover { color:var(--green); text-decoration:underline; text-underline-offset:.17rem }
+.pager:empty { display:none }
+
+/* Follow-up states and layout at narrow widths. */
+@media (min-width:961px) {
+  .identity, nav, .stat, .overview>div, .slip-head, .details, .queue-item strong, .queue-item span, .choice, .desk-title h2, .description h3, .desk-note, .ledger-head, th { font-optical-sizing:none }
+  .stat { padding-inline:1.78rem }
+  .desk-note { letter-spacing:0; font-size:1.025rem }
+  .slip-head strong { letter-spacing:0; font-size:1.17rem }
+  .amount strong { letter-spacing:-.02em }
+  .queue-item span { letter-spacing:-.016em }
+}
+dialog { width:min(36.5rem,94vw); max-width:none; border:1px solid var(--line); border-radius:1rem; padding:1.55rem 1.65rem; background:var(--paper); color:var(--ink); max-height:88vh; box-shadow:0 1.8rem 6rem #092e222b; overscroll-behavior:contain }
+dialog::backdrop { background:rgba(7,35,26,.35) }
+.modal-head { gap:.92rem; margin-bottom:1rem }
+.modal-head h2 { font-size:1.7rem; overflow-wrap:anywhere }
+#dialog-body { display:grid; min-width:0; grid-template-columns:minmax(0,1fr); gap:.9rem; font-size:1rem; line-height:1.4; overflow-wrap:anywhere }
+#dialog-body h3 { font-size:1.12rem; letter-spacing:-.023em }
+#dialog-body p { color:var(--muted) }
+#dialog-body .inline { gap:.52rem; flex-wrap:wrap }
+.dialog-actions { gap:.55rem; flex-wrap:wrap }
+.dialog-actions button { flex:1; white-space:nowrap }
+.info-box { background:var(--desk); border-radius:.55rem; padding:.94rem 1.12rem; display:grid; gap:.34rem }
+.info-box code { font-size:.9rem; color:var(--green); white-space:pre-wrap; line-height:1.63 }
+.info-box b { font-size:1.24rem; color:var(--green); letter-spacing:-.028em }
+.dialog-list { display:grid; gap:.68rem; max-height:37vh; overflow:auto }
+.dialog-row { border-bottom:1px solid var(--soft); display:grid; gap:.2rem; padding:.34rem .22rem .73rem }
+.dialog-row:last-child { border:0 }
+.dialog-row p,.dialog-row span { font-size:.96rem }
+.dialog-row .split { gap:.8rem }
+.split > :last-child { text-align:right; flex:none; max-width:50% }
+.dialog-row .source-name { font-weight:640; color:var(--ink) }
+.dialog-row .quantity { font-weight:740; color:var(--green) }
+#dialog-body .small, .small { font-size:.88rem; line-height:1.4 }
+#dialog-body .warn,#error { color:#974305; background:#fcf1e4; border-radius:.5rem; padding:.68rem .95rem; font-size:.94rem; overflow-wrap:anywhere }
+#error { margin-top:.85rem }
+hr { width:100%; border:0; border-top:1px solid var(--line); margin:.13rem auto }
+.file { display:block; width:100%; border:1px solid var(--line); padding:.55rem; background:#f5f8f4; border-radius:.5rem; font-size:.96rem }
+.file::file-selector-button { font:inherit; font-weight:580; background:#fff; color:var(--green); border:1px solid #b9cdc0; border-radius:.38rem; padding:.44rem .75rem; margin-right:.62rem; cursor:pointer }
+.field { display:grid; gap:.38rem; font-weight:620 }
+.sample-output { min-width:0; font-size:.94rem; max-height:14.5rem; overflow:auto; padding:.02rem .6rem; border:1px solid var(--line); border-radius:.45rem }
+.sample-output .split { border-bottom:1px solid var(--soft); padding:.54rem; gap:.86rem }
+.sample-output .split:last-child { border-bottom:0 }
+.sample-output .split b { color:var(--green) }
+summary { cursor:pointer; color:var(--green); font-weight:570 }
+details[open] summary { margin-bottom:.62rem }
+@media (max-width:1090px) {
+  .shell { width:calc(100% - 3rem) }
+  .queue-item { gap:.42rem; grid-template-columns:3.46rem 1.3rem 1fr .96rem; padding-left:.84rem; padding-right:.52rem }
+  .queue-item span { font-size:.9rem }
+  .desk { padding-left:1.12rem; padding-right:1.12rem }
+  .slips { margin:0; grid-template-columns:minmax(0,1fr) 3.1rem minmax(0,1fr) }
+  .details { padding:1.05rem 1.15rem }
+  .amount { width:45% }
+  .stat { padding-inline:1.3rem }
+  #ledger-body tr>:nth-child(4) { padding-right:2rem }
+}
+@media (max-width:960px) {
+  :root { font-size:15px }
+  .shell { width:calc(100% - 2.5rem) }
+  .toolbar { padding:.54rem 0; min-height:3.86rem }
+  nav { gap:.62rem }
+  nav #reset { margin:0 }
+  .identity strong { font-size:1.36rem }
+  #mode { margin-left:.76rem; padding-left:.76rem; font-size:.92rem; gap:.38rem }
+  nav button { font-size:.9rem; padding:.5rem .78rem; gap:.38rem }
+  .overview { padding:.1rem 0; min-height:7.45rem }
+  h1 { font-size:2.34rem }
+  #source-summary { font-size:1rem; gap:.55rem }
+  .stat dd { font-size:2.13rem }
+  .stat.large dd { font-size:1.65rem; line-height:1.28 }
+  .stat.huge dd { font-size:1.12rem; line-height:1.9 }
+  .stat dt { font-size:.84rem }
+  .stat { padding-inline:.9rem }
+  .workspace { display:block }
+  aside { border-bottom:1px solid var(--line); border-right:0; position:relative }
+  aside h2 { font-size:1.22rem; padding:.84rem 1rem .42rem }
+  #queue { display:flex; gap:.42rem; max-height:none; margin:.08rem .75rem .72rem; padding:.1rem }
+  #queue:empty { display:none }
+  .queue-item { flex:0 0 auto; width:auto; min-height:2.62rem; border:1px solid var(--line); border-radius:.4rem; grid-template-columns:auto 1.25rem auto 1rem; gap:.55rem; padding:.55rem .68rem .55rem .84rem }
+  .queue-item strong { max-width:5rem; font-size:.98rem }
+  .queue-item::after { display:none }
+  .privacy { position:absolute; top:.89rem; right:1rem; padding:0; font-size:.85rem; gap:.4rem }
+  .desk { padding:1rem 1.3rem 1.25rem }
+  .desk-title { margin-bottom:1rem; gap:.84rem }
+  .desk-title h2,.desk-title code { font-size:1.42rem }
+  .slip-head { padding:0 1.1rem; gap:.62rem }
+  .slip-head strong { font-size:1.14rem }
+  .desk-note { font-size:.95rem; margin-right:0; margin-top:1.1rem }
+  .details { min-height:6rem; padding:1.02rem 1.25rem }
+  .amount { gap:.48rem }
+  .amount strong { font-size:3.35rem }
+  .amount.long strong { font-size:1.58rem }
+  .description h3 { font-size:1.5rem }
+  .ledger { margin-top:1.44rem }
+  .ledger-head h2 { font-size:1.65rem }
+  .search { width:16rem }
+  th,td { padding:.52rem .6rem; height:2.85rem }
+  table { font-size:1rem }
+  .status { gap:.49rem }
+  .source-link { font-size:.96rem }
+}
+@media (min-width:701px) and (max-width:810px) {
+  .identity { flex-direction:column; align-items:flex-start }
+  #mode { border:none; margin:0; padding:0; font-size:.8rem }
+  .stat { padding-inline:.59rem }
+  h1 { font-size:2.06rem }
+  .stat dt { font-size:.78rem }
+  .details { padding:.84rem .94rem }
+  .amount { width:45%; font-size:1.07rem }
+  .slip-head { padding:.45rem .86rem }
+  .slip-head strong { font-size:1.06rem }
+  .slip-head .row-no { font-size:.88rem }
+}
+@media (max-width:700px) {
+  :root { font-size:16px }
+  .shell { width:calc(100% - 1.8rem) }
+  .toolbar { flex-direction:column; align-items:stretch; padding:.78rem 0 .7rem; gap:.75rem }
+  .identity { justify-content:space-between }
+  .identity strong { font-size:1.43rem }
+  #mode { border:none; margin:0; padding:0; font-size:.89rem }
+  nav { display:grid; grid-template-columns:2.4rem 1fr 1.1fr; gap:.5rem }
+  nav #reset { padding:0; border-color:var(--line); background:var(--page) }
+  nav #reset span:last-child { display:none }
+  nav button { padding:.64rem .23rem; font-size:.87rem; min-height:2.66rem; gap:.42rem }
+  nav #reset svg { width:1.5em; height:1.5em }
+  .overview { display:block; padding:1.14rem 0 1rem }
+  .overview>div { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.33rem }
+  h1 { font-size:1.65rem; line-height:1.1 }
+  #source-summary { font-size:.79rem; gap:.46rem }
+  .stats { margin-top:1.05rem; display:grid; grid-template-columns:1.22fr 1fr 1fr .76fr; gap:0 }
+  .stat { justify-content:flex-end; align-self:stretch; padding-left:.7rem; padding-right:.24rem }
+  .stat:last-child { text-align:left }
+  .stat dd { font-size:1.86rem; letter-spacing:-.048em }
+  .stat.large dd,.stat.huge dd { font-size:1.07rem; line-height:1.76 }
+  .stat dt { max-width:5.6em; font-size:.78rem; line-height:1.16; margin-top:.27rem; font-weight:560 }
+  .stat + .stat::before { inset-block:.15rem .08rem }
+  .stats.big { grid-template-columns:1fr 1fr; gap:.7rem 0 }
+  .stats.big .stat:nth-child(3) { padding-left:0 }
+  .stats.big .stat:nth-child(3)::before { display:none }
+  .stats.big .stat dt { max-width:none }
+  .stats.big dd { font-size:1.47rem; line-height:1.15 }
+  .workspace { border-radius:.74rem }
+  aside h2 { font-size:1.04rem; padding:.75rem .84rem .56rem }
+  .privacy { font-size:.72rem; right:.82rem; top:.83rem; gap:.28rem }
+  #queue { margin:0 .62rem .64rem; display:grid; grid-template-columns:1fr 1fr; max-height:7.5rem; gap:.42rem }
+  .queue-item { display:grid; grid-template-columns:1.05rem minmax(0,1fr); gap:.18rem .37rem; padding:.54rem .44rem .53rem .65rem; width:100%; align-items:start }
+  .queue-item strong { grid-column:2; font-size:.95rem; max-width:none }
+  .queue-item svg:first-of-type { grid-row:1; grid-column:1; width:1.05rem; height:1.05rem }
+  .queue-item span { grid-column:1/-1; font-size:.78rem; letter-spacing:-.02em; line-height:1.2 }
+  .queue-item svg:last-of-type { display:none }
+  .desk { padding:.86rem .78rem 1rem }
+  .desk-title { gap:.37rem .58rem; margin-bottom:.69rem; display:grid; grid-template-columns:minmax(0,1fr) auto }
+  .desk-title code { font-size:1rem; padding:0; max-width:none }
+  .desk-title code::after { display:none }
+  .desk-title h2 { font-size:1.31rem; grid-row:2; grid-column:1/-1; line-height:1.16 }
+  .desk-title button { grid-column:2; grid-row:1; font-size:.85rem; min-height:1.92rem; padding:0 .2rem }
+  .slips,.slips.many { display:flex; flex-direction:column; margin:0 .04rem; gap:.84rem; position:relative }
+  .or { display:none }
+  .slip-head { min-height:2.45rem; padding:.53rem .9rem .62rem; gap:.46rem }
+  .slip-head strong { font-size:.98rem }
+  .slip-head svg { height:1.11rem; width:1.11rem }
+  .slip-head .row-no { font-size:.8rem }
+  .cut { width:.47rem; height:.92rem; bottom:-.41rem }
+  .details { min-height:4.18rem; padding:.64rem 1rem .56rem }
+  .description h3 { font-size:1.15rem }
+  .description p { font-size:.92rem }
+  .amount { font-size:.98rem; width:43%; gap:.42rem }
+  .amount strong { font-size:2.55rem }
+  .amount.long strong { font-size:1.31rem }
+  .foot { padding:0 .74rem .73rem; display:flex; align-items:center; gap:.56rem; justify-content:space-between }
+  .choice,.decision { width:54%; min-height:2.65rem; font-size:1rem; padding:.29rem .34rem; border-width:1.5px }
+  .projection { margin:0; font-size:.8rem; padding-right:.23rem; flex:1; word-spacing:0 }
+  .projection span { padding:0; display:block; font-size:.98rem; font-weight:650 }
+  .block-info { margin:0; padding:.51rem .2rem .05rem; gap:.62rem }
+  .block-info p,.done p { font-size:.95rem }
+  .desk-note { font-size:.82rem; margin-top:.75rem }
+  .ledger { margin-top:1.35rem }
+  .ledger-head { display:grid; grid-template-columns:minmax(0,1fr); gap:.65rem; padding:0; margin-bottom:.6rem }
+  .ledger-head h2 { font-size:1.41rem }
+  .search { width:100%; height:2.67rem }
+  .search input { font-size:1rem }
+  .table-shell { padding:0 .32rem }
+  #ledger-body thead { position:absolute; height:1px; width:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+  #ledger-body thead tr { display:table-row }
+  #ledger-body tr { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.05fr); align-items:center; gap:.1rem .4rem; padding:.63rem .43rem; border-bottom:1px solid var(--line) }
+  #ledger-body tr:last-child { border:0 }
+  #ledger-body td { height:auto; padding:0; border:0; font-size:.88rem }
+  #ledger-body td:nth-child(2) { grid-column:1; grid-row:2 }
+  #ledger-body td:nth-child(3) { grid-row:2; grid-column:2; font-size:.78rem; color:var(--muted) }
+  #ledger-body td:nth-child(4), #ledger-body tr>:nth-child(4).long { grid-row:1; grid-column:2; padding:0; text-align:left; font-weight:620 }
+  #ledger-body td:nth-child(4)[data-value]::after { content:" units"; font-weight:430; font-size:.75rem }
+  #ledger-body td:nth-child(5),#ledger-body td:nth-child(6) { text-align:right }
+  .status { justify-content:flex-end; font-size:.81rem; gap:.31rem }
+  .status svg { width:1em; height:1em }
+  .source-link { font-size:.81rem; color:var(--green); text-decoration:underline; text-underline-offset:.18em; min-height:1.75rem }
+  dialog { padding:1.15rem; border-radius:.76rem; width:94vw }
+  .modal-head h2 { font-size:1.36rem }
+  #dialog-body { font-size:.94rem }
+  .dialog-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:.58rem }
+  .dialog-actions button,.file { min-height:2.68rem; font-size:.94rem }
+  .pager button { font-size:.84rem; padding:.4rem .52rem }
+}
+@media (max-width:375px) {
+  :root { font-size:15px }
+  nav button { font-size:.81rem }
+  .shell { width:calc(100% - 1.36rem) }
+  .stat { padding-left:.49rem }
+  .stats .stat dt { font-size:.72rem }
+  .queue-item span { font-size:.74rem }
+  .desk-title h2 { font-size:1.25rem }
+  .info-box { padding:.72rem }
+}
+@media (prefers-reduced-motion:reduce) { * { transition:none!important; scroll-behavior:auto!important } }
+</style>
+</head>
+<body>
+<header><div class="shell toolbar">
+  <div class="identity"><strong>Count Once</strong><span id="mode"></span></div>
+  <nav aria-label="Batch controls">
+    <button type="button" id="reset" class="quiet" aria-label="Reset to sample data" title="Reset to sample data"><span data-icon="reset"></span><span>Reset</span></button>
+    <button type="button" id="open"><span data-icon="folder"></span>Open CSVs</button>
+    <button type="button" id="export" class="primary"><span data-icon="download"></span>Export report</button>
+  </nav>
+</div></header>
+<main class="shell">
+  <div class="overview">
+    <div><h1>Order review</h1><p id="source-summary"></p></div>
+    <dl class="stats" id="stats"></dl>
+  </div>
+  <div class="workspace">
+    <aside aria-labelledby="queue-title">
+      <h2 id="queue-title">On hold</h2>
+      <div id="queue"></div>
+      <div class="privacy"><span data-icon="lock"></span>Processed on this device</div>
+    </aside>
+    <section class="desk" aria-label="Review source rows" id="desk"></section>
+  </div>
+  <section aria-labelledby="ledger-title" class="ledger">
+    <div class="ledger-head">
+      <h2 id="ledger-title">Order ledger</h2>
+      <label class="search"><span data-icon="search"></span>
+        <input type="search" id="search" placeholder="Find an order" aria-label="Find an order by ID, item, booth or status" autocomplete="off" maxlength="200">
+      </label>
+    </div>
+    <div class="table-shell" id="ledger-body"></div>
+    <div class="pager" id="pager"></div>
+  </section>
+</main>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <div class="modal-head">
+    <h2 id="dialog-title"></h2>
+    <button type="button" class="quiet icon-btn" id="close" aria-label="Close dialog"><span data-icon="close"></span></button>
+  </div>
+  <div id="dialog-body"></div>
+  <p role="alert" id="error" hidden></p>
+</dialog>
+<div class="sr" id="announce" role="status" aria-live="polite" aria-atomic="true"></div>
+<noscript>Enable JavaScript to review orders locally. This page works offline.</noscript>
+<script id="engine">
+/* Count Once | Reconciliation engine. Pure functions, shared by the page and tests. */
+const CountOnce = (() => {
+  'use strict';
+
+  const limits = Object.freeze({
+    files: 16, bytes: 5000000, savedBytes: 24000000, rows: 20000,
+    cell: 200, changes: 20000, units: 999999
+  });
+  const fields = ['order_id', 'item', 'booth', 'units'];
+  const aliases = new Map([
+    ['order', 'order_id'], ['order id', 'order_id'], ['订单号', 'order_id'],
+    ['商品', 'item'], ['品名', 'item'], ['商品名称', 'item'],
+    ['摊位', 'booth'], ['门店', 'booth'], ['店铺', 'booth'],
+    ['数量', 'units'], ['qty', 'units'], ['quantity', 'units']
+  ]);
+  const lengthInBytes = text => new TextEncoder().encode(text).length;
+  const badControl = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\u202A-\u202E\u2066-\u2069]/;
+  function requireThat(ok, message) {
+    if (!ok) throw new Error(message);
+  }
+
+  // A CSV record can span physical lines. Row numbers count records, header included.
+  function parseCSV(source, name, capacity) {
+    const text = source.replace(/^\uFEFF/, '');
+    const rows = [];
+    let row = [], cell = '', quoted = false, sealed = false;
+    function check(condition, message) {
+      if (!condition) throw new Error(name + ' · row ' + (rows.length + 1) + ' — ' + message);
+    }
+    function endCell() {
+      check(row.length < 4, 'Expected exactly four columns.');
+      check(cell.length <= limits.cell, 'A cell is longer than 200 characters.');
+      check(!badControl.test(cell), 'Unexpected control character. Check the UTF-8 source.');
+      row.push(cell);
+      cell = '';
+      sealed = false;
+    }
+    function endRecord() {
+      endCell();
+      check(row.length === 4, 'Expected four fields. Check for blank rows or unquoted commas.');
+      check(rows.length <= capacity, 'The batch exceeds 20,000 data rows.');
+      rows.push(row);
+      row = [];
+    }
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (quoted) {
+        if (ch !== '"') cell += ch;
+        else if (text[i+1] === '"') { cell += '"'; i++; }
+        else { quoted = false; sealed = true; }
+      } else if (ch === ',') {
+        endCell();
+      } else if (ch === '\r' || ch === '\n') {
+        endRecord();
+        if (ch === '\r' && text[i+1] === '\n') i++;
+      } else if (ch === '"') {
+        check(!sealed && !cell.length, 'Unexpected quote inside an unquoted field.');
+        quoted = true;
+      } else {
+        check(!sealed, 'Unexpected text after a closing quote.');
+        cell += ch;
+      }
+      check(cell.length <= limits.cell, 'A cell is longer than 200 characters.');
+    }
+    check(!quoted, 'Unclosed quoted field.');
+    if (row.length || cell.length || sealed) endRecord();
+    requireThat(rows.length >= 2, name + ' — Include a header and at least one order.');
+    const header = rows.shift().map(value => {
+      const key = value.trim().toLowerCase();
+      return aliases.get(key) || key;
+    });
+    const at = fields.map(key => header.indexOf(key));
+    requireThat(at.every(index => index !== -1), name + ' — Use order_id, item, booth and units exactly once.');
+    return rows.map((values, index) => {
+      const [id, item, booth, raw] = at.map(column => values[column].trim());
+      const quantity = /^[1-9][0-9]{0,5}$/.test(raw) ? Number(raw) : null;
+      const reason = !id ? 'Missing order ID'
+        : /[\r\n\t]/.test(id) ? 'Invalid order ID'
+        : !item ? 'Missing item' : !booth ? 'Missing booth'
+        : quantity === null ? 'Invalid quantity' : '';
+      return { id, item, booth, raw, quantity, reason, file: name, row: index + 2 };
+    });
+  }
+
+  // Order IDs must identify whole orders. Never combine different products as one sale.
+  function assemble(files) {
+    requireThat(Array.isArray(files) && files.length > 0 && files.length <= limits.files,
+      'Choose between 1 and 16 CSV files.');
+    const used = new Set(), byId = new Map(), groups = [];
+    let bytes = 0, rowCount = 0;
+    const inputs = files.map(file => {
+      requireThat(file && typeof file.name === 'string' && typeof file.text === 'string',
+        'A source file is missing its name or CSV text.');
+      const { name, text } = file;
+      requireThat(name.length <= 160 && /^[^\/\\\r\n\t]+\.csv$/i.test(name) && !badControl.test(name),
+        'Use a short .csv filename without folder separators or control characters.');
+      requireThat(!used.has(name), 'Two inputs are named ' + name + '. Rename one to keep sources distinct.');
+      used.add(name);
+      bytes += lengthInBytes(text);
+      requireThat(bytes <= limits.bytes, 'CSV files together must be 5 MB or smaller.');
+      const records = parseCSV(text, name, limits.rows - rowCount);
+      rowCount += records.length;
+      for (const record of records) {
+        // An absent ID has no trustworthy identity. Give each missing ID its own hold.
+        let group = record.id && byId.get(record.id);
+        if (!group) {
+          group = { index: groups.length, id: record.id, records: [] };
+          groups.push(group);
+          if (record.id) byId.set(record.id, group);
+        }
+        group.records.push(record);
+      }
+      return { name, text };
+    });
+    let repeats = 0;
+    for (const group of groups) {
+      const rows = group.records, first = rows[0];
+      const issue = rows.find(row => row.reason);
+      const sameItem = rows.every(row => row.item === first.item);
+      const sameBooth = rows.every(row => row.booth === first.booth);
+      group.item = sameItem ? first.item : 'Multiple items';
+      group.booth = sameBooth ? first.booth : 'Multiple booths';
+      group.blocker = issue ? issue.reason : !sameItem ? 'Different items' : !sameBooth ? 'Different booths' : '';
+      // Keep a representative for display, but keep ALL evidence for inspection.
+      const variants = new Map();
+      rows.forEach((row, index) => {
+        const key = row.quantity;
+        if (!variants.has(key)) variants.set(key, { index, count: 0 });
+        variants.get(key).count++;
+      });
+      group.options = group.blocker ? [] : Array.from(variants.values());
+      group.kind = group.blocker ? 'blocked' : group.options.length > 1 ? 'conflict' : 'clean';
+      group.reason = group.blocker || (group.kind === 'conflict' ? 'Conflicting quantities' : '');
+      group.repeats = group.blocker ? 0 : rows.length - variants.size;
+      repeats += group.repeats;
+    }
+    return { inputs, groups, rowCount, repeats };
+  }
+
+  // The event log contains references to real source records, never an editable total.
+  // Replaying a saved review validates every choice against the re-parsed inputs.
+  function review(batch, actions = []) {
+    requireThat(Array.isArray(actions) && actions.length <= limits.changes, 'Review history is too long or invalid.');
+    const picks = new Map(), stack = [];
+    const history = actions.map(event => {
+      requireThat(event && typeof event === 'object', 'Invalid review entry.');
+      if (event.type === 'undo') {
+        requireThat(stack.length > 0, 'Nothing to undo in this review.');
+        const previous = stack.pop();
+        picks.delete(previous.group);
+        return { type: 'undo' };
+      }
+      const { type, group, record } = event;
+      requireThat(type === 'choose' && Number.isInteger(group) && Number.isInteger(record),
+        'Invalid decision in saved review.');
+      const order = batch.groups[group];
+      requireThat(order && order.kind === 'conflict' && !picks.has(group) &&
+        record >= 0 && record < order.records.length, 'That source row cannot be selected.');
+      const choice = { type, group, record };
+      picks.set(group, record);
+      stack.push(choice);
+      return choice;
+    });
+    const held = [], items = new Map();
+    let total = 0, counted = 0;
+    const ledger = batch.groups.map(group => {
+      const pick = picks.get(group.index);
+      const chosen = group.kind === 'clean' ? group.records[0]
+        : pick === undefined ? null : group.records[pick];
+      if (chosen) {
+        counted++;
+        total += chosen.quantity;
+        items.set(group.item, (items.get(group.item) || 0) + chosen.quantity);
+      } else held.push(group);
+      const status = chosen === null ? 'On hold' : pick === undefined ? 'Counted' : 'Reviewed';
+      return { group, chosen, status };
+    });
+    return { batch, history, picks, ledger, held, items, total, counted, last: stack[stack.length-1] };
+  }
+
+  function save(state) {
+    return JSON.stringify({ format: 'count-once/1', sources: state.batch.inputs, history: state.history });
+  }
+  function restore(text) {
+    requireThat(typeof text === 'string' && lengthInBytes(text) <= limits.savedBytes, 'Invalid or oversized review file.');
+    let data;
+    try { data = JSON.parse(text); } catch { throw new Error('This is not a valid JSON review file.'); }
+    requireThat(data && data.format === 'count-once/1' && Array.isArray(data.history),
+      'Expected a Count Once review file, version 1.');
+    return review(assemble(data.sources), data.history);
+  }
+
+  // Neutralize spreadsheet formula prefixes on exported text. The .json retains original CSV text.
+  function csvCell(value) {
+    let text = String(value ?? '');
+    if (typeof value === 'string' && /^(?:[\t\r\n]|\s*[=+\-@＝＋－＠])/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+  const asCSV = rows => '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  function ledgerCSV(state) {
+    const header = ['order_id','item','booth','counted_units','status','reason','source_rows',
+      'repeats_skipped','source_file','source_row'];
+    return asCSV([header, ...state.ledger.map(({ group, chosen, status }) => [
+      group.id, group.item, group.booth, chosen?.quantity, status, group.reason,
+      group.records.length, group.repeats, chosen?.file, chosen?.row
+    ])]);
+  }
+  function evidenceCSV(state) {
+    const rows = [['order_id','item','booth','source_units','file','row','outcome','issue']];
+    for (const { group, chosen, status } of state.ledger) {
+      for (const row of group.records) {
+        const outcome = !chosen ? 'On hold' : chosen === row ? status
+          : row.quantity === chosen.quantity ? 'Repeated' : 'Not selected';
+        rows.push([row.id,row.item,row.booth,row.raw,row.file,row.row,outcome,row.reason || group.reason]);
+      }
+    }
+    return asCSV(rows);
+  }
+  return { limits, assemble, review, save, restore, ledgerCSV, evidenceCSV };
+})();
+</script>
+<script id="sample">
+const example = [
+  {
+    "name": "morning.csv",
+    "text": "order_id,item,booth,units\nA001,Tote bag,South booth,12\nA002,Ribbon,South booth,2\nA003,Card,North booth,3\nA004,Card,South booth,1\n"
+  },
+  {
+    "name": "afternoon.csv",
+    "text": "booth,units,order_id,item\nSouth booth,12,A001,Tote bag\nSouth booth,5,A002,Ribbon\nNorth booth,4,A005,Ribbon\nNorth booth,-1,A006,Sticker\n"
+  }
+];
+</script>
+<script id="application">
+/* Render the app from a single, recomputable review. No network or persistent storage. */
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const set = (id, html) => { $(id).innerHTML = html; };
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"':'&quot;', "'":'&#39;'
+  })[ch]);
+  const pretty = value => Number(value).toLocaleString('en-US');
+  const plural = (n, word) => pretty(n) + ' ' + word + (n === 1 ? '' : 's');
+  const label = order => order.id || 'No ID · ' + (order.index + 1);
+  const units = n => plural(n, 'unit');
+  const location = row => escape(row.file) + ' · Row ' + row.row;
+  const icons = {
+    data:'<ellipse cx="12" cy="5" rx="9" ry="3.5"/><path d="M3 5v14c0 4.6 18 4.6 18 0V5M3 12c0 4.5 18 4.5 18 0"/>',
+    reset:'<path d="M21 10A9 9 0 1 0 20 16M21 4v6h-6"/>',
+    folder:'<path d="M2 6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/>',
+    download:'<path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',
+    conflict:'<path d="M4 7h17l-4-4m4 4-4 4M20 17H3l4 4m-4-4 4-4"/>',
+    warning:'<path d="M10.65 3.6a1.5 1.5 0 0 1 2.7 0l8.45 15.74A1.45 1.45 0 0 1 20.5 21h-17a1.45 1.45 0 0 1-1.3-1.66Z"/><path d="M12 9v5m0 3v.25"/>',
+    arrow:'<path d="m9 4 8 8-8 8"/>',
+    lock:'<rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7.5 10V6a4.5 4.5 0 1 1 9 0v4"/>',
+    undo:'<path d="M8 3 3 8l5 5M3 8h12a6 6 0 0 1 0 12h-3"/>',
+    file:'<path d="M5 2h9l6 6v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1ZM14 2v6h6"/>',
+    search:'<circle cx="10.5" cy="10.5" r="7.75"/><path d="m16.3 16.3 5.2 5.2"/>',
+    close:'<path d="m5 5 14 14M19 5 5 19"/>',
+    check:'<circle cx="12" cy="12" r="11.5" stroke="none" fill="currentColor"/><path d="m6 12 4 4 8-8" stroke="#fff" stroke-width="2"/>',
+    circle:'<circle cx="12" cy="12" r="10.55" stroke-width="2.15"/>'
+  };
+  const icon = name => '<svg aria-hidden="true" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + icons[name] + '</svg>';
+  const action = (key, title, cls = '', disabled = false) => '<button type="button" data-act="' +
+    key + '" class="' + cls + '"' + (disabled ? ' disabled' : '') + '>' + title + '</button>';
+  const signal = message => { $('announce').textContent = message; };
+  const error = message => { $('error').hidden = !message; $('error').textContent = message; };
+  document.querySelectorAll('[data-icon]').forEach(holder => {
+    holder.outerHTML = icon(holder.dataset.icon);
+  });
+
+  let state, selected, dataLabel, page = 0, variantPage = 0, evidencePage = 0, viewed = 0;
+  let reading = false, loadSequence = 0;
+  const perPage = 50, evidenceSize = 24, optionSize = 4;
+  const modal = $('dialog');
+
+  function activate(next, mode) {
+    state = next;
+    dataLabel = mode;
+    selected = state.held[0]?.index ?? -1;
+    page = variantPage = 0;
+    $('search').value = '';
+    render();
+  }
+  function summary() {
+    const { inputs, rowCount, repeats } = state.batch;
+    set('mode', icon(dataLabel === 'Sample data' ? 'data' : 'folder') + escape(dataLabel));
+    set('source-summary', plural(inputs.length, 'file') + '<i></i>' + plural(rowCount, 'source row'));
+    const stat = (value, title) => {
+      const size = value > 999999 ? 'huge' : value > 999 ? 'large' : '';
+      return '<div class="stat ' + size + (value === 0 ? ' zero' : '') + '"><dt>' +
+        title + '</dt><dd>' + pretty(value) + '</dd></div>';
+    };
+    $('stats').classList.toggle('big', state.total > 9999 || rowCount > 999);
+    set('stats', stat(state.total, 'Confirmed units') + stat(state.counted, 'Orders counted') +
+      stat(repeats, (repeats === 1 ? 'Repeat' : 'Repeats') + ' skipped') + stat(state.held.length, 'On hold'));
+  }
+  function queue() {
+    set('queue-title', 'On hold <span>(' + pretty(state.held.length) + ')</span>');
+    const container = $('queue');
+    const from = Math.max(0, state.held.findIndex(group => group.index === selected));
+    const offset = Math.floor(from / perPage) * perPage;
+    let html = state.held.slice(offset,offset+perPage).map(group =>
+      '<button type="button" class="queue-item" data-act="show-' + group.index + '"' +
+      (group.index === selected ? ' aria-current="true"' : '') + '><strong>' + escape(label(group)) +
+      '</strong>' + icon(group.blocker ? 'warning' : 'conflict') + '<span>' +
+      group.reason + '</span>' + icon('arrow') + '</button>').join('');
+    if (!state.held.length) html = '<p class="empty">All orders accounted for.</p>';
+    if (offset > 0) html = action('show-' + state.held[offset-1].index, 'Previous holds','quiet') + html;
+    if (offset+perPage < state.held.length) {
+      html += action('show-' + state.held[offset+perPage].index, 'More holds','quiet');
+    }
+    container.innerHTML = html;
+    const current = container.querySelector('[aria-current]');
+    if (current) {
+      const y = current.getBoundingClientRect().top - container.getBoundingClientRect().top;
+      if (y < 0 || y + current.clientHeight > container.clientHeight) {
+        container.scrollTop += y - 6;
+      }
+    }
+  }
+
+  function slip(order, row, index, mode, repeats = 1) {
+    const isBlock = mode === 'blocked';
+    const isPicked = mode === 'selected';
+    const amount = row.quantity === null ? row.raw || '—' : pretty(row.quantity);
+    const size = amount.length > 3 ? ' long' : amount.length > 1 ? ' wide' : '';
+    let foot;
+    if (mode === 'offer') {
+      foot = action('pick-' + index, 'Use ' + units(row.quantity), 'choice') +
+        '<p class="projection">New total <span>' + units(state.total + row.quantity) + '</span></p>';
+    } else {
+      const message = isBlock ? 'On hold' : isPicked ? icon('check') + 'Selected' : 'Not counted';
+      const detail = isBlock ? 'Excluded from total' : isPicked ? 'Added ' + units(row.quantity) : 'Source retained';
+      foot = '<div class="decision">' + message + '</div><p class="projection">' + detail + '</p>';
+    }
+    return '<article class="slip ' + mode + '"><div class="slip-head">' + icon('file') +
+      '<strong>' + escape(row.file) + '</strong><span class="row-no">Row ' + row.row +
+      (repeats > 1 ? ' +' + (repeats - 1) : '') +
+      '</span><i class="cut"></i><i class="cut right"></i></div>' +
+      '<div class="details"><div class="description"><h3>' + escape(row.item || 'Missing item') +
+      '</h3><p>' + escape(row.booth || 'Missing booth') + '</p></div><div class="amount' +
+      size + '"><strong>' + escape(amount) + '</strong>' + (row.quantity === 1 ? 'unit' : 'units') +
+      '</div></div><div class="foot">' + foot + '</div></article>';
+  }
+  function desk() {
+    const entry = state.ledger[selected];
+    const order = entry?.group;
+    const undo = action('undo', icon('undo') + 'Undo', 'quiet', !state.last);
+    const header = title => '<div class="desk-title">' +
+      (order ? '<code>' + escape(label(order)) + '</code>' : '') +
+      '<h2 id="focus-title" tabindex="-1">' + title + '</h2>' + undo + '</div>';
+    const sources = group => action('source-' + group.index, 'View ' + plural(group.records.length, 'source row'), 'detail-btn');
+    if (!order) {
+      set('desk', header('All orders accounted for') +
+        '<div class="done">' + icon('check') + '<h3>' + units(state.total) + ' confirmed</h3>' +
+        '<p>See every source in the ledger or save a report for the next shift.</p>' +
+        action('report', 'View report', 'primary') + '</div>');
+      return;
+    }
+    if (order.blocker) {
+      const record = order.records.find(r => r.reason) || order.records[0];
+      const why = order.blocker === 'Invalid quantity' ?
+        'Use a whole number from 1 to 999,999. Returns and adjustments need a separate review.' :
+        'Each ID must refer to one item at one booth. Check all matching rows before counting this order.';
+      set('desk', header(order.blocker) + '<div class="slips">' + slip(order, record, 0, 'blocked') +
+        '<div class="block-info"><h3>Left out of the count</h3><p>' + why + '</p>' +
+        sources(order) + '</div></div><p class="desk-note">Correct the source, then reopen the full batch. Save your current review first.</p>');
+      return;
+    }
+    const count = order.options.length, start = variantPage * optionSize;
+    const options = order.options.slice(start, start + optionSize);
+    const receipts = options.map(option => {
+      let index = option.index;
+      const row = order.records[index];
+      const chosen = entry.chosen?.quantity === row.quantity;
+      if (chosen) index = state.picks.get(order.index);
+      return slip(order, order.records[index], index, !entry.chosen ? 'offer' :
+        chosen ? 'selected' : 'omitted', option.count);
+    });
+    const title = entry.chosen ? units(entry.chosen.quantity) + ' confirmed' : 'Which quantity is right?';
+    const divider = count === 2 ? '<span class="or">' + (entry.chosen ? '' : 'or') + '</span>' : '';
+    const pages = count <= optionSize ? '' : paging(variantPage, count, optionSize, 'variants');
+    const note = entry.chosen ? 'Counted once from ' + location(entry.chosen) + '. ' + sources(order)
+      : 'Choose only after checking the source. Unresolved orders stay out of the total.' +
+        (order.repeats || count > 2 ? ' ' + sources(order) : '');
+    set('desk', header(title) + '<div class="slips' + (count !== 2 ? ' many' : '') + '">' +
+      receipts.join(divider) + '</div>' + pages + '<p class="desk-note">' + note + '</p>');
+  }
+
+  function paging(at, length, size, key) {
+    if (length <= size) return '';
+    return '<div class="pager">' + action(key + '-prev', 'Previous', '', !at) +
+      '<span>' + pretty(at * size + 1) + '–' + pretty(Math.min(length,(at+1)*size)) +
+      ' of ' + pretty(length) + '</span>' +
+      action(key + '-next', 'Next', '', (at+1)*size >= length) + '</div>';
+  }
+  function ledger() {
+    const query = $('search').value.trim().toLowerCase();
+    const entries = query ? state.ledger.filter(({group, status}) =>
+      [label(group), group.item, group.booth, status, group.reason].some(v => v.toLowerCase().includes(query)) ||
+      group.records.some(r => r.item.toLowerCase().includes(query) || r.booth.toLowerCase().includes(query)))
+      : state.ledger;
+    page = Math.max(0, Math.min(page, Math.ceil(entries.length/perPage)-1));
+    const rows = entries.slice(page*perPage,(page+1)*perPage).map(({group,chosen,status}) => {
+      const amount = chosen ? pretty(chosen.quantity) : '–';
+      return '<tr data-source="' + group.index + '"><td><code>' + escape(label(group)) +
+        '</code></td><td>' + escape(group.item || '—') + '</td><td>' + escape(group.booth || '—') +
+        '</td><td' + (chosen ? ' data-value' : '') + (amount.length > 3 ? ' class="long"' : '') +
+        '>' + amount + '</td><td><div class="status' + (chosen ? '' : ' held') + '">' +
+        icon(chosen ? 'check' : 'circle') + '<span>' + status + '</span></div></td><td>' +
+        '<button type="button" class="source-link" data-act="source-' + group.index +
+        '" aria-label="View sources for ' + escape(label(group)) + '">' + plural(group.records.length, 'row') +
+        '</button></td></tr>';
+    }).join('');
+    const table = '<table aria-label="Reconciled orders"><thead><tr>' +
+      ['Order','Item','Booth','Units','Status','Sources'].map(name => '<th scope="col">' + name + '</th>').join('') +
+      '</tr></thead><tbody>' + rows + '</tbody></table>';
+    set('ledger-body', entries.length ? table : '<div class="empty">No orders match this search. ' +
+      action('clear', 'Clear search','detail-btn') + '</div>');
+    set('pager', paging(page,entries.length,perPage,'ledger'));
+  }
+  function render() {
+    summary();
+    queue();
+    desk();
+    ledger();
+  }
+  function showModal(title, html) {
+    error('');
+    $('dialog-title').textContent = title;
+    set('dialog-body', html);
+    if (!modal.open) modal.showModal();
+    modal.scrollTop = 0;
+  }
+  function sourceDetails(index, at = 0) {
+    viewed = index;
+    evidencePage = at;
+    const { group, chosen, status } = state.ledger[index];
+    const records = group.records.slice(at*evidenceSize,(at+1)*evidenceSize);
+    const verdict = chosen ? units(chosen.quantity) + ' included' : 'Excluded from total';
+    const reason = group.reason ? group.reason + '. ' : '';
+    const head = '<div class="info-box"><b>' + verdict + '</b><p>' + reason +
+      plural(group.records.length,'source row') + ' · ' + plural(group.repeats,'repeat') + ' skipped</p></div>';
+    const rows = records.map(row => {
+      const decision = !chosen ? 'On hold' : row === chosen ? status :
+        row.quantity === chosen.quantity ? 'Repeat skipped' : 'Not selected';
+      return '<div class="dialog-row"><div class="split"><span class="source-name">' + location(row) +
+        '</span><span>' + decision + '</span></div><div class="split"><p>' + escape(row.item || 'Missing item') +
+        ' · ' + escape(row.booth || 'Missing booth') + '</p><span class="quantity">' +
+        escape(row.raw || 'Missing') + (row.quantity === 1 ? ' unit' : ' units') + '</span></div></div>';
+    }).join('');
+    let actionHTML = '';
+    if (group.kind !== 'clean') actionHTML = action('focus-' + index, chosen ? 'View decision' : 'Review order', 'primary');
+    const events = [];
+    const active = [];
+    state.history.forEach(event => {
+      const action = event.type === 'undo' ? active.pop() : event;
+      if (event.type === 'choose') active.push(event);
+      if (action.group !== index) return;
+      const row = group.records[action.record];
+      events.push('<p class="small">' + (event.type === 'undo' ? 'Undid' : 'Selected') +
+        ' ' + units(row.quantity) + ' · ' + location(row) + '</p>');
+    });
+    const log = events.length ? '<details><summary>Decision history (' + events.length + ')</summary>' +
+      events.slice(-100).join('') + (events.length > 100 ? '<p>Showing the latest 100 actions.</p>' : '') + '</details>' : '';
+    showModal(label(group) + ' · Sources', head + '<div class="dialog-list">' + rows + '</div>' +
+      paging(at, group.records.length, evidenceSize,'evidence') + log + actionHTML);
+  }
+  function report() {
+    const total = '<div class="info-box"><b>' + pretty(state.total) + ' confirmed units</b><p>' +
+      plural(state.counted, 'order') + ' counted · ' + pretty(state.held.length) + ' on hold</p></div>';
+    const items = Array.from(state.items).map(([name, count]) =>
+      '<div class="split"><span>' + escape(name) + '</span><b>' + units(count) + '</b></div>').join('');
+    const partial = state.held.length ? '<p class="warn">Partial report. Orders on hold have blank counts in the ledger.</p>' : '';
+    const download = '<div class="dialog-actions">' +
+      action('csv', icon('download') + 'Ledger CSV', 'primary') + action('evidence', icon('download') + 'Source CSV') + '</div>';
+    showModal('Export report', total + '<h3>Counted by item</h3><div class="sample-output">' +
+      (items || '<div class="empty">No confirmed units yet.</div>') + '</div>' + partial + download +
+      '<p class="small">The ledger has one row per order. The source file lists every input row and how it was handled.</p>' +
+      '<hr><h3>Continue later</h3><p class="small">Save the original CSV data and decision history together. Reopen the JSON file under Open CSVs. Keep it private.</p>' +
+      action('save', icon('download') + 'Save review file') + '<p class="small" id="sent" role="status" hidden></p>');
+  }
+  function download(file, text, mime) {
+    const blob = new Blob([text], {type: mime + ';charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    $('sent').hidden = false;
+    $('sent').textContent = 'Requested ' + file + '. Check your browser downloads.';
+  }
+  function openBatch() {
+    const warning = dataLabel === 'Sample data' && !state.history.length ? '' :
+      '<p class="warn">Opening a batch replaces this review. ' +
+      action('report','Save it first','detail-btn') + '</p>';
+    showModal('Open CSVs', warning +
+      '<p>Choose the exports together. Each order ID should refer to one item at one booth.</p>' +
+      '<div class="info-box"><h3>Required columns in any order</h3>' +
+      '<code>order_id,item,booth,units<br>A002,Ribbon,South booth,5</code>' +
+      '<p class="small">UTF-8, comma separated. Four columns only. Up to 16 files, 5 MB and 20,000 data rows combined.</p></div>' +
+      '<label class="field">CSV files<input class="file" type="file" accept=".csv,text/csv" id="csv-files" multiple></label>' +
+      action('read', 'Review selected files', 'primary', true) +
+      '<hr><details id="resume"><summary>Open a saved review</summary>' +
+      '<label class="field">Count Once JSON<input class="file" type="file" accept=".json,application/json" id="review-file"></label>' +
+      '<div class="pager">' + action('load', 'Restore review', 'primary', true) + '</div></details>' +
+      '<p class="small inline">' + icon('lock') + 'Files are read in this tab only.</p>');
+    for (const [name,key] of [['csv-files','read'],['review-file','load']]) {
+      $(name).addEventListener('change', () => {
+        modal.querySelector('[data-act="' + key + '"]').disabled = !$(name).files.length || reading;
+        error('');
+      });
+    }
+  }
+
+  async function readBatch(isSaved) {
+    if (reading) return;
+    const id = isSaved ? 'review-file' : 'csv-files';
+    const list = Array.from($(id).files);
+    const task = ++loadSequence;
+    const active = () => loadSequence === task && modal.open && $(id);
+    if (!list.length) return;
+    const controls = modal.querySelectorAll('#dialog-body button, input');
+    reading = true;
+    for (const control of controls) control.disabled = true;
+    error('');
+    try {
+      const { limits } = CountOnce;
+      if (list.length > (isSaved ? 1 : limits.files)) throw new Error('Select fewer files.');
+      const max = isSaved ? limits.savedBytes : limits.bytes;
+      if (list.reduce((n,file) => n + file.size, 0) > max) throw new Error('File limit exceeded. Maximum ' + max/1000000 + ' MB.');
+      const read = async file => {
+        const data = await file.arrayBuffer();
+        try { return new TextDecoder('utf-8',{fatal:true}).decode(data); }
+        catch { throw new Error('Save ' + file.name + ' in UTF-8 and try again.'); }
+      };
+      const sources = await Promise.all(list.map(async file => ({name:file.name, text:await read(file)})));
+      if (!active()) return;
+      const next = isSaved ? CountOnce.restore(sources[0].text) : CountOnce.review(CountOnce.assemble(sources));
+      activate(next, isSaved ? 'Saved review' : 'Local files');
+      modal.close();
+      signal('Loaded ' + plural(next.batch.rowCount,'row') + '. ' + next.total + ' confirmed units.');
+    } catch (problem) {
+      if (active()) error(problem.message + ' Your previous review is unchanged.');
+    } finally {
+      if (active()) {
+        for (const control of controls) control.disabled = false;
+        modal.querySelector('[data-act="read"]').disabled = !$('csv-files').files.length;
+        modal.querySelector('[data-act="load"]').disabled = !$('review-file').files.length;
+      }
+      if (task === loadSequence) reading = false;
+    }
+  }
+  function focusDesk(jump) {
+    $('focus-title').focus({preventScroll:true});
+    if (jump) $('desk').scrollIntoView({block:'nearest'});
+  }
+  function chooseGroup(index, jump) {
+    selected = index;
+    const chosen = state.picks.get(index);
+    const group = state.batch.groups[index];
+    const at = chosen == null ? 0 : group.options.findIndex(opt =>
+      group.records[opt.index].quantity === group.records[chosen].quantity);
+    variantPage = Math.max(0, Math.floor(at / optionSize));
+    queue();
+    desk();
+    if (jump) focusDesk(true);
+  }
+  function change(event) {
+    try {
+      state = CountOnce.review(state.batch, state.history.concat(event));
+    } catch (problem) {
+      showModal('Unable to apply change','<p>' + escape(problem.message) + '</p>');
+      return;
+    }
+    render();
+    focusDesk(false);
+    signal(pretty(state.total) + ' confirmed units, ' + plural(state.held.length,'order') + ' on hold.');
+  }
+  function reset() {
+    if (modal.open) modal.close();
+    activate(CountOnce.review(CountOnce.assemble(example)), 'Sample data');
+    signal('Sample data restored.');
+  }
+  $('close').addEventListener('click', () => modal.close());
+  modal.addEventListener('close', () => { reading = false; loadSequence++; });
+  $('reset').addEventListener('click', () => {
+    if (dataLabel === 'Sample data' && !state.history.length) return reset();
+    showModal('Reset to sample data?', '<p>This will replace the current files and decisions in this tab.</p>' +
+      '<div class="dialog-actions">' + action('report','Save first') + action('reset-yes','Reset to sample','primary') + '</div>');
+  });
+  $('open').addEventListener('click',openBatch);
+  $('export').addEventListener('click',report);
+  $('search').addEventListener('input', () => {
+    page = 0;
+    ledger();
+    signal($('ledger-body').querySelector('table') ? 'Order ledger filtered.' : 'No matching orders.');
+  });
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button[data-act]');
+    if (!button) {
+      const row = event.target.closest('tr[data-source]');
+      if (row && !window.getSelection()?.toString()) sourceDetails(Number(row.dataset.source));
+      return;
+    }
+    if (button.disabled) return;
+    const key = button.dataset.act;
+    const [verb, value] = key.split('-');
+    const index = Number(value), step = value === 'next' ? 1 : -1;
+    switch (verb) {
+      case 'show': chooseGroup(index, true); break;
+      case 'pick': change({type:'choose',group:selected,record:index}); break;
+      case 'undo':
+        if (state.last) {
+          selected = state.last.group;
+          const group = state.batch.groups[selected];
+          const lastQuantity = group.records[state.last.record].quantity;
+          variantPage = Math.floor(group.options.findIndex(o => group.records[o.index].quantity === lastQuantity) / optionSize);
+          change({type:'undo'});
+        }
+        break;
+      case 'source': sourceDetails(index); break;
+      case 'focus': modal.close(); chooseGroup(index, true); break;
+      case 'evidence':
+        if (value) sourceDetails(viewed, evidencePage + step);
+        else download('count-once-sources.csv',CountOnce.evidenceCSV(state),'text/csv');
+        break;
+      case 'ledger':
+        page += step;
+        ledger();
+        $('ledger-title').scrollIntoView({block:'start'});
+        break;
+      case 'variants': variantPage += step; desk(); focusDesk(true); break;
+      case 'clear': $('search').value = ''; page = 0; ledger(); $('search').focus(); break;
+      case 'report': report(); break;
+      case 'csv': download('count-once-ledger.csv',CountOnce.ledgerCSV(state),'text/csv'); break;
+      case 'save': download('count-once-review.json',CountOnce.save(state),'application/json'); break;
+      case 'read': readBatch(false); break;
+      case 'load': readBatch(true); break;
+      case 'reset': reset(); break;
+    }
+  });
+  reset();
+})();
+</script>
+</body>
+</html>
